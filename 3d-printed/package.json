@@ -1,0 +1,12 @@
+{
+  "name": "spar-buoy-printed-parts",
+  "version": "0.1.0",
+  "description": "Parametric o-ring joints for the lake-1m spar buoy, with a live browser preview",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "export": "node tools/export.mjs",
+    "check": "node tools/check.mjs"
+  }
+}

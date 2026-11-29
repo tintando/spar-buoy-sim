@@ -1,0 +1,7 @@
+# Cloudflare Pages response headers (docs/hosting.md). Revalidate everything: the
+# module filenames carry no hash, so a long max-age could pair a fresh index.html
+# with an old module.
+/*
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

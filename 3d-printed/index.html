@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spar buoy printed parts</title>
+<link rel="stylesheet" href="./src/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛟</text></svg>">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <h1>Spar buoy printed parts</h1>
+    <p class="sub">For <code>lake-1m</code>. Every number is live.</p>
+    <nav id="tabs"></nav>
+    <p id="blurb" class="sub"></p>
+    <div class="row">
+      <button id="reset" class="ghost" title="Every number back to its default, for both parts">Reset</button>
+      <button id="copy" class="ghost" title="Copy the current settings as JSON">Copy</button>
+      <button id="paste" class="ghost" title="Paste settings JSON">Paste</button>
+      <label class="chk" title="Show the note under each control"><input type="checkbox" id="hints" checked> hints</label>
+    </div>
+  </header>
+  <div id="controls"></div>
+  <footer>
+    <details id="readoutBox">
+      <summary>What came out<span id="msgCount"></span></summary>
+      <div id="readout"></div>
+      <div id="messages"></div>
+    </details>
+  </footer>
+</aside>
+
+<main>
+  <div id="view"></div>
+  <div id="toolbar">
+    <label class="sel">pose
+      <select id="pose">
+        <option value="print" selected>as printed</option>
+        <option value="fitted">as fitted</option>
+      </select>
+    </label>
+    <label class="sel"><span id="mateName">mates</span>
+      <select id="mateMode">
+        <option value="solid">solid</option>
+        <option value="see" selected>see-through</option>
+        <option value="off">hidden</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="showRings" checked> o-rings</label>
+    <label class="chk"><input type="checkbox" id="section" checked> section</label>
+    <label class="sel" id="cutBox" title="Which way the section cuts through the mast screw">cut
+      <select id="cutDir">
+        <option value="along" selected>along the slide</option>
+        <option value="across">across it</option>
+      </select>
+    </label>
+    <label class="chk" id="slideBox" title="Slide the carriage out of its window"><input type="checkbox" id="slideOut"> carriage out</label>
+    <label class="chk"><input type="checkbox" id="spin"> spin</label>
+    <span class="sep"></span>
+    <button id="stl" class="primary">Download STL</button>
+    <span id="status"></span>
+  </div>
+  <div id="legend"></div>
+</main>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

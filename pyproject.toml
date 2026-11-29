@@ -1,0 +1,26 @@
+[project]
+name = "spar-buoy-sim"
+version = "0.1.0"
+description = "Spar-buoy physics simulator for a camera mast on a lake"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+
+[project.scripts]
+spar = "spar.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["spar"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

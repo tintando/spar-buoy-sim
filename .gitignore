@@ -1,0 +1,10 @@
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+out/*.png
+out/*.csv
+out/*.json
+web/dist/
+.pytest_cache/
+.env

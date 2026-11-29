@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco prova boa spar</title>
+<meta name="description" content="Dimensionamento di una boa spar per una fotocamera 360 su un lago: modello di Morison a strisce, in tempo reale nel browser.">
+<script>
+  // Before first paint, so a stored dark sheet never flashes light.
+  try {
+    const v = localStorage.getItem("spar-buoy.theme");
+    if (v === "light" || v === "dark") document.documentElement.dataset.theme = v;
+  } catch { /* no storage: follow the system */ }
+</script>
+<style>
+/* Self-hosted IBM Plex: IBM's own woff2 files from @ibm/plex-sans 2.0.0 and @ibm/plex-mono 2.5.0, unmodified.
+   The bundler inlines these files, so the standalone build stays offline. */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-sans-regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-sans-italic.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-sans-medium.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/ibm-plex-sans-semibold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-mono-regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-mono-medium.woff2") format("woff2"); }
+
+/* --- tokens: the drawing sheet ------------------------------------------- */
+:root {
+  color-scheme: light;
+  --paper: oklch(99% 0.003 240);
+  --sheet: oklch(100% 0 0);
+  --text: oklch(25% 0.035 240);
+  --text-muted: oklch(50% 0.03 240);
+  --ink: oklch(39% 0.053 240);
+  --line: oklch(82% 0.018 240);
+  --line-faint: oklch(92% 0.012 240);
+  --navy-tint: oklch(92% 0.033 240);
+  --navy-tint-2: oklch(95.5% 0.024 240);
+  --rose: oklch(65% 0.184 0);
+  --rose-text: oklch(54% 0.19 0);
+  --rose-edge: oklch(75% 0.101 0);
+  --rose-tint: oklch(95% 0.042 0);
+  --live: oklch(55% 0.11 150);
+  --live-edge: oklch(78% 0.08 150);
+  --live-tint: oklch(95.5% 0.04 150);
+  --off: oklch(72% 0 0);
+  --off-tint: oklch(96% 0 0);
+  /* verdicts: green / amber / red, the convention people read without thinking */
+  --ok: oklch(58% 0.15 150);
+  --ok-tint: oklch(92% 0.07 150);
+  --warn: oklch(70% 0.15 75);
+  --warn-tint: oklch(93% 0.07 85);
+  --bad: oklch(55% 0.21 28);
+  --bad-tint: oklch(93% 0.05 28);
+  /* identity: foam, water, B, G -- and the saved designs, in this order */
+  --ochre: oklch(66% 0.14 70);
+  --ochre-tint: oklch(92% 0.06 80);
+  --teal: oklch(57% 0.10 195);
+  --teal-tint: oklch(93% 0.04 195);
+  --violet: oklch(53% 0.16 305);
+  --violet-tint: oklch(93% 0.04 305);
+  --cobalt: oklch(52% 0.17 262);
+  --cobalt-tint: oklch(93% 0.04 262);
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+/* --- the night sheet: a separate drawing, not an inversion --------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: oklch(18.5% 0.022 245);
+    --sheet: oklch(21.5% 0.026 245);
+    --text: oklch(93% 0.012 240);
+    --text-muted: oklch(70% 0.025 240);
+    --ink: oklch(80% 0.045 240);
+    --line: oklch(36% 0.03 242);
+    --line-faint: oklch(27% 0.026 244);
+    --navy-tint: oklch(29% 0.045 242);
+    --navy-tint-2: oklch(25% 0.035 243);
+    --rose: oklch(72% 0.155 0);
+    --rose-text: oklch(77% 0.13 0);
+    --rose-edge: oklch(52% 0.11 0);
+    --rose-tint: oklch(29% 0.065 0);
+    --live: oklch(75% 0.12 150);
+    --live-edge: oklch(50% 0.08 150);
+    --live-tint: oklch(27% 0.045 150);
+    --off: oklch(50% 0.01 240);
+    --off-tint: oklch(23% 0.012 240);
+    --ok: oklch(76% 0.15 150);
+    --ok-tint: oklch(32% 0.07 150);
+    --warn: oklch(82% 0.14 80);
+    --warn-tint: oklch(34% 0.07 75);
+    --bad: oklch(70% 0.18 28);
+    --bad-tint: oklch(32% 0.08 28);
+    --ochre: oklch(80% 0.13 75);
+    --ochre-tint: oklch(33% 0.065 72);
+    --teal: oklch(76% 0.10 195);
+    --teal-tint: oklch(30% 0.05 200);
+    --violet: oklch(76% 0.12 305);
+    --violet-tint: oklch(31% 0.065 305);
+    --cobalt: oklch(74% 0.13 262);
+    --cobalt-tint: oklch(31% 0.07 262);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: oklch(18.5% 0.022 245);
+  --sheet: oklch(21.5% 0.026 245);
+  --text: oklch(93% 0.012 240);
+  --text-muted: oklch(70% 0.025 240);
+  --ink: oklch(80% 0.045 240);
+  --line: oklch(36% 0.03 242);
+  --line-faint: oklch(27% 0.026 244);
+  --navy-tint: oklch(29% 0.045 242);
+  --navy-tint-2: oklch(25% 0.035 243);
+  --rose: oklch(72% 0.155 0);
+  --rose-text: oklch(77% 0.13 0);
+  --rose-edge: oklch(52% 0.11 0);
+  --rose-tint: oklch(29% 0.065 0);
+  --live: oklch(75% 0.12 150);
+  --live-edge: oklch(50% 0.08 150);
+  --live-tint: oklch(27% 0.045 150);
+  --off: oklch(50% 0.01 240);
+  --off-tint: oklch(23% 0.012 240);
+  --ok: oklch(76% 0.15 150);
+  --ok-tint: oklch(32% 0.07 150);
+  --warn: oklch(82% 0.14 80);
+  --warn-tint: oklch(34% 0.07 75);
+  --bad: oklch(70% 0.18 28);
+  --bad-tint: oklch(32% 0.08 28);
+  --ochre: oklch(80% 0.13 75);
+  --ochre-tint: oklch(33% 0.065 72);
+  --teal: oklch(76% 0.10 195);
+  --teal-tint: oklch(30% 0.05 200);
+  --violet: oklch(76% 0.12 305);
+  --violet-tint: oklch(31% 0.065 305);
+  --cobalt: oklch(74% 0.13 262);
+  --cobalt-tint: oklch(31% 0.07 262);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 400 17px/25px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+.mono, code { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+code { font-size: 15px; }
+
+.page { max-width: 2200px; margin: 0 auto; padding: 24px 24px 48px; }
+@media (max-width: 640px) { .page { padding: 16px 16px 40px; } }
+
+/* --- type roles ------------------------------------------------------------ */
+.meta { margin: 0; font: 400 15px/21px var(--sans); color: var(--text-muted); }
+.note { margin: 0; font: italic 400 15px/21px var(--sans); color: var(--text-muted); }
+/* No bold in running text: numbers in a note are set as numbers, and the one
+   word that marks a change is rose. */
+.note b, .lede b { font: normal 500 15px/21px var(--mono); color: var(--text); }
+.note em { font-style: normal; color: var(--rose-text); }
+
+/* --- masthead --------------------------------------------------------------- */
+.masthead {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 16px 32px;
+}
+.masthead-title { flex: 1 1 480px; min-width: 0; }
+.masthead h1 { margin: 0; font: 600 30px/36px var(--sans); }
+.masthead .meta { margin-top: 4px; }
+.lede { margin: 12px 0 0; max-width: 80ch; color: var(--text-muted); }
+.masthead-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.transport { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 12px 16px; }
+.transport .ctrl-slider { width: 280px; margin: 0; }
+.prefs { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .masthead h1 { font-size: 26px; line-height: 32px; }
+  .masthead-tools { align-items: stretch; width: 100%; }
+  .transport, .prefs { justify-content: flex-start; }
+  #speed-slot { flex: 1 1 100%; }
+  .transport .ctrl-slider { width: auto; }
+}
+
+/* --- status: one meta line, not chips --------------------------------------- */
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); flex: none; }
+.status[data-state="running"] .status-dot { background: var(--live); }
+.status[data-state="attention"] .status-dot { background: var(--rose); }
+.status .sep { color: var(--line); }
+.status .mono { font-size: 15px; color: var(--text); }
+
+/* --- segmented line: italiano · english, light · dark · auto ---------------- */
+.seg { display: inline-flex; align-items: baseline; gap: 8px; font: 400 15px/21px var(--sans); }
+.seg-opt {
+  padding: 1px 0; border: 0; border-bottom: 1.5px solid transparent; background: none;
+  font: inherit; color: var(--text-muted); cursor: pointer;
+  transition: color 120ms ease-out, border-color 120ms ease-out;
+}
+.seg-opt:hover { color: var(--text); }
+.seg-opt[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--ink); }
+.seg-sep { color: var(--line); }
+
+/* --- verdicts: the headline results, as key values in a ruled strip --------- */
+.verdict {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.gauge { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 16px 12px; border-left: 1px solid var(--line-faint); }
+.gauge:first-child { border-left: 0; padding-left: 0; }
+.gauge-label { font: 400 15px/21px var(--sans); color: var(--text-muted); }
+.gauge-line { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.gauge-glyph:empty { display: none; }
+.gauge-value { font: 500 26px/32px var(--mono); font-variant-numeric: tabular-nums; color: var(--text); }
+.gauge-unit { margin-left: 0.25em; font: 400 15px/32px var(--mono); color: var(--text-muted); }
+.gauge-note:empty { display: none; }
+/* A verdict: the value in its colour over a 2 px underline of the same colour,
+   a glyph beside it and a word under it, so it reads without the colour too. */
+.verdict-glyph { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gauge .verdict-glyph { width: 20px; height: 20px; }
+.v-ok { --v: var(--ok); } .v-warn { --v: var(--warn); } .v-bad { --v: var(--bad); }
+.gauge[class*="v-"] .gauge-glyph, .gauge[class*="v-"] .gauge-value, .gauge[class*="v-"] .gauge-note { color: var(--v); }
+.gauge[class*="v-"] .gauge-value { text-decoration: underline 2px var(--v); text-underline-offset: 5px; }
+.readout-value[class*="v-"] { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--v); text-decoration: underline 2px var(--v); text-underline-offset: 4px; }
+.readout-value .verdict-glyph { width: 15px; height: 15px; }
+@media (max-width: 640px) {
+  .verdict { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gauge:nth-child(3) { border-left: 0; padding-left: 0; }
+  .gauge:nth-child(n + 3) { border-top: 1px solid var(--line-faint); }
+  .gauge-value { font-size: 22px; }
+}
+#verdict-note { margin-top: 10px; max-width: 110ch; }
+
+/* --- layout: the viewport first and largest, controls beside it ------------- */
+/* The scene column stretches so the scene frame has somewhere to travel; without
+   `stretch` the column is exactly as tall as its one child and sticky has no range. */
+.main {
+  display: grid; gap: 24px; margin-top: 24px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) 420px 480px;
+  grid-template-areas: "scene controls analysis";
+}
+.col-scene { grid-area: scene; align-self: stretch; min-width: 0; }
+.col-controls { grid-area: controls; min-width: 0; }
+.col-analysis { grid-area: analysis; min-width: 0; }
+@media (max-width: 1700px) {
+  .main { grid-template-columns: minmax(0, 1fr) 480px; grid-template-areas: "scene controls" "scene analysis"; }
+}
+@media (max-width: 1000px) {
+  .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "controls" "analysis"; }
+}
+
+/* --- frames ------------------------------------------------------------------ */
+.frame {
+  position: relative; margin: 0; padding: 24px 16px 16px;
+  border: 1px solid var(--line); border-radius: 3px; background: var(--sheet);
+}
+.frame + .frame { margin-top: 24px; }
+/* The container label sits on the top border, with a knockout of the paper
+   above the line and of the sheet below it. */
+.frame-label {
+  position: absolute; top: -9px; left: 11px; margin: 0; padding: 0 6px;
+  font: 500 14px/18px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+  background: linear-gradient(var(--paper) 9px, var(--sheet) 9px);
+}
+.frame > .group-note { margin-bottom: 4px; }
+.group + .group { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line-faint); }
+.group-title { margin: 0; font: 600 18px/24px var(--sans); color: var(--text); }
+.group-note { margin-top: 4px; }
+
+/* --- the scene ----------------------------------------------------------------- */
+/* Sticky, because reaching for a slider or a chart is exactly when you want to
+   keep watching the buoy. The canvas is sized so the whole frame -- canvas, stack
+   key and legend -- still fits the viewport; once it does not, sticky pins the
+   wrong edge and the scene scrolls away after all. */
+.frame-scene { position: sticky; top: 24px; padding: 0; }
+#scene { display: block; width: 100%; height: clamp(360px, calc(100vh - 230px), 1100px); border-radius: 3px 3px 0 0; }
+#stack-key { display: block; width: 100%; height: 40px; padding: 0 12px; border-top: 1px solid var(--line-faint); }
+.scene-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 16px 12px;
+  border-top: 1px solid var(--line-faint); font: 400 15px/21px var(--sans); color: var(--text-muted);
+}
+.swatch { display: inline-flex; align-items: center; gap: 8px; }
+.preroll { position: absolute; left: 64px; top: 16px; margin: 0; }
+@media (max-width: 1000px) {
+  .frame-scene { position: relative; top: auto; }
+  #scene { height: clamp(360px, 66vh, 640px); }
+}
+
+/* marks: samples of the actual strokes and regions, for legends and tables */
+.mark { display: inline-block; flex: none; overflow: visible; vertical-align: middle; }
+.mark line { stroke: var(--ink); stroke-width: 2; }
+.mark rect { stroke-width: 1.5; }
+.mark-trace line { stroke: var(--rose); }
+.mark-water line { stroke: var(--teal); stroke-width: 1.5; }
+.mark-water rect { fill: var(--teal-tint); stroke: none; }
+.mark-foam rect { fill: var(--ochre-tint); stroke: var(--ochre); }
+.mark-dry rect { fill: var(--sheet); stroke: var(--ink); }
+.mark .halo { fill: none; stroke: var(--paper); stroke-width: 2; }
+.mark-g .dot { fill: var(--cobalt); }
+.mark-b .dot { fill: var(--violet); }
+.mark .id-0 { stroke: var(--ochre); } .mark rect.id-0 { fill: var(--ochre-tint); }
+.mark .id-1 { stroke: var(--teal); } .mark rect.id-1 { fill: var(--teal-tint); }
+.mark .id-2 { stroke: var(--violet); } .mark rect.id-2 { fill: var(--violet-tint); }
+.mark .id-3 { stroke: var(--cobalt); } .mark rect.id-3 { fill: var(--cobalt-tint); }
+
+/* --- controls -------------------------------------------------------------------- */
+.ctrl { margin-top: 14px; }
+.ctrl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ctrl-name { min-width: 0; font: 400 17px/25px var(--sans); color: var(--text); }
+.ctrl-value {
+  flex: none; padding: 0; border: 0; background: none; cursor: default;
+  font: 500 17px/24px var(--mono); font-variant-numeric: tabular-nums; color: var(--text);
+  white-space: nowrap; text-align: right;
+}
+.ctrl-value .unit { margin-left: 0.25em; font-size: 14px; font-weight: 400; color: var(--text-muted); }
+.ctrl-value.is-changed { color: var(--rose-text); cursor: pointer; }
+.ctrl-value.is-changed:hover .num { text-decoration: underline 1.5px; text-underline-offset: 4px; }
+.ctrl-note { margin-top: 4px; }
+.ctrl-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctrl-inline .ctrl-note { flex-basis: 100%; }
+.ctrl.is-disabled .ctrl-name, .ctrl.is-disabled .ctrl-value { color: var(--text-muted); }
+
+/* The slider is a ruler: a 1.5 px ink line with ticks under it, a notch for a
+   thumb, and a rose tick over the track where the value started. */
+.ruler { position: relative; height: 42px; margin-top: 2px; }
+.ruler input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  position: absolute; left: 0; top: 0; width: 100%; height: 22px; margin: 0; padding: 0;
+  background: transparent; cursor: pointer;
+}
+.ruler input[type="range"]::-webkit-slider-runnable-track { height: 1.5px; background: var(--ink); border: 0; }
+.ruler input[type="range"]::-moz-range-track { height: 1.5px; background: var(--ink); border: 0; }
+.ruler input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 22px; margin-top: -10.25px;
+  border: 0; border-radius: 0; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 50%);
+}
+.ruler input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 22px; border: 0; border-radius: 0; background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 50%);
+}
+.ruler input[type="range"]:focus::-webkit-slider-thumb,
+.ruler input[type="range"]:active::-webkit-slider-thumb { background: var(--rose); }
+.ruler input[type="range"]:focus::-moz-range-thumb,
+.ruler input[type="range"]:active::-moz-range-thumb { background: var(--rose); }
+.ruler-ticks { position: absolute; left: 7px; top: 12px; width: calc(100% - 14px); height: 9px; overflow: visible; pointer-events: none; }
+.ruler-ticks line { stroke-width: 1; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
+.ruler-ticks .major { stroke: var(--text-muted); }
+.ruler-ticks .minor { stroke: var(--line); }
+.ruler-labels { position: absolute; left: 0; right: 0; top: 23px; height: 18px; pointer-events: none; }
+.ruler-labels span {
+  position: absolute; transform: translateX(-50%); white-space: nowrap;
+  font: 400 14px/18px var(--mono); font-variant-numeric: tabular-nums; color: var(--text-muted);
+}
+.ruler-labels span.at-start { transform: translateX(-7px); }
+.ruler-labels span.at-end { transform: translateX(calc(-100% + 7px)); }
+.ruler-default { position: absolute; top: 2px; width: 2px; height: 7px; margin-left: -1px; background: var(--rose); pointer-events: none; }
+/* Disabled: the track goes to the excluded grey, dashed 2 2. */
+.is-disabled .ruler input[type="range"] { cursor: default; }
+.is-disabled .ruler input[type="range"]::-webkit-slider-runnable-track { background: repeating-linear-gradient(90deg, var(--off) 0 2px, transparent 2px 4px); }
+.is-disabled .ruler input[type="range"]::-moz-range-track { background: repeating-linear-gradient(90deg, var(--off) 0 2px, transparent 2px 4px); }
+.is-disabled .ruler input[type="range"]::-webkit-slider-thumb { background: var(--off); }
+.is-disabled .ruler input[type="range"]::-moz-range-thumb { background: var(--off); }
+.is-disabled .ruler-ticks line { stroke: var(--off); }
+.is-disabled .ruler-default { background: var(--off); }
+
+/* Select: a hairline box with a mono caret. */
+.select { position: relative; display: block; margin-top: 4px; }
+.ctrl-select {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; margin: 0;
+  padding: 6px 32px 6px 10px; border: 1px solid var(--line); border-radius: 3px;
+  background: var(--sheet); color: var(--text); font: 400 17px/25px var(--sans); cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.ctrl-select:hover { background: var(--navy-tint-2); }
+.select-caret {
+  position: absolute; right: 11px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font: 400 17px/1 var(--mono); color: var(--text-muted);
+}
+/* Where the list itself can be drawn: a frame of hairline rows, the current one
+   marked with a rose rule on its left. */
+@supports (appearance: base-select) {
+  .ctrl-select, .ctrl-select::picker(select) { appearance: base-select; }
+  .ctrl-select::picker-icon { display: none; }
+  .ctrl-select::picker(select) {
+    margin-top: 2px; padding: 0; border: 1px solid var(--line); border-radius: 3px;
+    background: var(--sheet); color: var(--text); box-shadow: none;
+  }
+  .ctrl-select option {
+    padding: 8px 12px; border-left: 3px solid transparent; border-top: 1px solid var(--line-faint);
+    font: 400 17px/25px var(--sans); background: var(--sheet); color: var(--text);
+  }
+  .ctrl-select option:first-child { border-top: 0; }
+  .ctrl-select option::checkmark { display: none; }
+  .ctrl-select option:checked { border-left-color: var(--rose); font-weight: 400; }
+  .ctrl-select option:hover, .ctrl-select option:focus-visible { background: var(--navy-tint-2); outline: none; }
+}
+
+/* Checkbox: an 18 px square, navy fill and a paper tick when checked. */
+input.check {
+  -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center;
+  width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--ink); border-radius: 1px;
+  background: var(--sheet); cursor: pointer;
+}
+input.check:checked { background: var(--ink); }
+input.check:checked::after {
+  content: ""; width: 5px; height: 10px; margin-top: -2px;
+  border: solid var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+input.check:disabled { border-style: dashed; border-color: var(--off); background: var(--off-tint); cursor: default; }
+
+/* Text input: an underline only. */
+.preset-new, .preset-name {
+  min-width: 0; padding: 4px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: transparent; color: var(--text); font: 400 17px/25px var(--sans);
+}
+.preset-new:focus, .preset-name:focus { border-bottom: 1.5px solid var(--ink); padding-bottom: 3.5px; }
+.preset-new::placeholder { color: var(--text-muted); font-style: italic; opacity: 1; }
+
+/* Buttons: an ink rectangle; the one primary action is solid ink. */
+.btn {
+  display: inline-block; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 3px;
+  background: transparent; color: var(--text); font: 500 16px/24px var(--sans); cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.btn:hover { background: var(--navy-tint-2); }
+.btn:active, .btn[aria-pressed="true"] { background: var(--navy-tint); border-width: 1.5px; padding: 7.5px 13.5px; }
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--text); border-color: var(--text); }
+.btn-primary:active { background: var(--text); }
+.btn-small { padding: 4px 10px; font-size: 15px; line-height: 21px; }
+.btn-small:active { padding: 3.5px 9.5px; }
+.btn-danger { color: var(--rose-text); }
+.btn:disabled { border-style: dashed; border-color: var(--off); color: var(--text-muted); background: transparent; cursor: default; }
+.ctrl-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ctrl + .btn, .btn + .ctrl { margin-top: 14px; }
+
+/* --- presets ---------------------------------------------------------------------- */
+.preset-bar { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; }
+.preset-new { flex: 1 1 auto; }
+.preset-list:not(:empty) { margin-top: 14px; border-top: 1px solid var(--line-faint); }
+.preset {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid var(--line-faint);
+}
+.preset .preset-name { flex: 1 1 80px; }
+.preset-mark { flex: none; width: 26px; height: 18px; display: inline-flex; }
+#preset-hint { margin-top: 10px; }
+
+/* --- readouts ------------------------------------------------------------------------ */
+.readout {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 3.2em; column-gap: 10px; align-items: baseline;
+  padding: 4px 0; border-bottom: 1px solid var(--line-faint);
+}
+.group-title + .readout, .group-note + .readout { margin-top: 8px; }
+.readout:last-child { border-bottom: 0; }
+.readout-label { min-width: 0; font: 400 17px/25px var(--sans); color: var(--text); }
+.readout-value { font: 500 17px/24px var(--mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; }
+.readout-unit { font: 400 14px/24px var(--mono); color: var(--text-muted); }
+.readout-note { grid-column: 1 / -1; text-align: right; }
+.readout-note[class*="v-"] { color: var(--v); }
+
+/* --- compare: one name line per design, its four numbers under the column heads --- */
+.compare { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 10px; margin-top: 8px; }
+.compare-row, .compare-head { display: contents; }
+.compare-col { font: 400 15px/19px var(--sans); color: var(--text-muted); text-align: right; padding-bottom: 6px; border-bottom: 1px solid var(--line-faint); }
+.compare-col .unit { display: block; font: 400 14px/18px var(--mono); }
+.compare-name {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 8px;
+  font: 400 17px/25px var(--sans);
+}
+.compare-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-value {
+  font: 500 17px/24px var(--mono); font-variant-numeric: tabular-nums; text-align: right;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line-faint);
+}
+
+/* --- charts ---------------------------------------------------------------------------- */
+.chart canvas { display: block; width: 100%; margin-top: 10px; }
+.chart-short canvas { height: 230px; }
+.chart-tall canvas { height: 300px; }
+.progress-track { height: 2px; margin-top: 6px; background: var(--line-faint); }
+.progress { height: 2px; width: 0; background: var(--live); }
+.chart-status { margin: 6px 0 0; min-height: 21px; font: 400 15px/21px var(--mono); color: var(--text-muted); }
+
+/* --- self-test --------------------------------------------------------------------------- */
+.frame-selftest { margin-top: 24px; }
+.selftest-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 24px; }
+.selftest-bar .note { flex: 1 1 360px; max-width: 100ch; }
+#selftest { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-faint); }
+#selftest-output { font: 400 15px/24px var(--mono); }
+#selftest-output b { font-weight: 500; color: var(--text); }
+.st-head { font: 500 17px/25px var(--sans); }
+.st-head.is-ok { color: var(--ok); }
+.st-head.is-bad { color: var(--bad); text-decoration: underline 2px var(--bad); text-underline-offset: 5px; }
+.st-sub { color: var(--text-muted); margin-bottom: 10px; }
+.st-row { display: flex; align-items: center; gap: 10px; }
+.st-dot { width: 16px; flex: none; font: 600 15px/1 var(--sans); text-align: center; }
+.st-dot.is-ok { color: var(--ok); }
+.st-dot.is-bad { color: var(--bad); }
+.st-fail { color: var(--bad); padding-left: 26px; }
+.is-bad { color: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-title">
+      <h1 data-i18n="head.h1">Spar buoy bench</h1>
+      <p class="meta" data-i18n="head.eyebrow">Free-floating camera mast &middot; strip-theory Morison model</p>
+      <p class="lede" data-i18n="head.lede">Size a spar buoy that holds a 360 camera above a lake with as little wobble as possible.</p>
+    </div>
+    <div class="masthead-tools">
+      <p class="meta status" id="status" data-state="running" role="status" data-i18n-aria="status.label" aria-label="simulation status"></p>
+      <div class="transport">
+        <div id="speed-slot"></div>
+        <button class="btn" id="btn-reset" type="button" data-i18n="btn.reset">Reset</button>
+        <button class="btn btn-primary" id="btn-play" type="button" data-state="on" data-i18n="btn.pause">Pause</button>
+      </div>
+      <div class="prefs" id="prefs"></div>
+    </div>
+  </header>
+
+  <section class="verdict" id="verdict"></section>
+  <p class="note" id="verdict-note"></p>
+
+  <div class="main">
+    <div class="col-scene">
+      <section class="frame frame-scene">
+        <h2 class="frame-label" data-i18n="frame.scene">Cross-section</h2>
+        <canvas id="scene" data-i18n-aria="scene.aria" aria-label="The buoy in waves, drawn in section along its axis"></canvas>
+        <p class="note preroll" id="preroll" hidden data-i18n="badge.settling">settling…</p>
+        <canvas id="stack-key" data-i18n-aria="stackkey.aria" aria-label="The stack end to end, with the waterline marked"></canvas>
+        <div class="scene-legend" id="scene-legend">
+          <span class="swatch" data-mark="water"><span data-i18n="legend.water">water</span></span>
+          <span class="swatch" data-mark="foam"><span data-i18n="legend.foam">foam</span></span>
+          <span class="swatch" data-mark="dry"><span data-i18n="legend.dry">dry pipe bore (white)</span></span>
+          <span class="swatch" data-mark="g"><span data-i18n="legend.g">G, centre of gravity</span></span>
+          <span class="swatch" data-mark="b"><span data-i18n="legend.b">B, centre of buoyancy</span></span>
+          <span class="swatch" data-mark="trace"><span data-i18n="legend.path">camera path, last 6 s</span></span>
+          <span class="swatch" data-mark="ghost"><span data-i18n="legend.presets">saved presets</span></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-controls" id="controls"></div>
+
+    <div class="col-analysis" id="charts">
+      <section class="frame">
+        <h2 class="frame-label" data-i18n="frame.readouts">Readouts</h2>
+        <div id="readouts"></div>
+      </section>
+
+      <section class="frame">
+        <h2 class="frame-label" data-i18n="frame.charts">Charts</h2>
+        <div class="group chart chart-short">
+          <h3 class="group-title" data-i18n="chart.tilt.title">Camera tilt</h3>
+          <canvas id="chart-tilt" data-i18n-aria="chart.tilt.aria" aria-label="Camera tilt over the last 30 seconds"></canvas>
+        </div>
+        <div class="group chart chart-short">
+          <h3 class="group-title" data-i18n="chart.sway.title">Camera sway</h3>
+          <p class="note group-note" data-i18n-html="chart.sway.sub">Drift removed: this is the wobble, not the travel.</p>
+          <canvas id="chart-sway" data-i18n-aria="chart.sway.aria" aria-label="Camera sway over the last 30 seconds"></canvas>
+        </div>
+        <div class="group chart chart-short">
+          <h3 class="group-title" data-i18n="chart.psd.title">Tilt spectrum</h3>
+          <p class="note group-note" data-i18n="chart.psd.sub">Where the tilt energy sits, against the wave peak and both natural periods.</p>
+          <canvas id="chart-psd" data-i18n-aria="chart.psd.aria" aria-label="Power spectral density of camera tilt"></canvas>
+        </div>
+        <div class="group chart chart-tall">
+          <h3 class="group-title" data-i18n="chart.rao.title">Response by wave period</h3>
+          <p class="note group-note" data-i18n="chart.rao.sub">Regular waves, H = 6 cm.</p>
+          <canvas id="chart-rao" data-i18n-aria="chart.rao.aria" aria-label="Tilt response amplitude operator"></canvas>
+          <div class="progress-track"><div class="progress" id="rao-progress"></div></div>
+          <p class="chart-status" id="rao-status"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="frame frame-selftest">
+    <h2 class="frame-label" data-i18n="frame.selftest">Self-test</h2>
+    <div class="selftest-bar">
+      <button class="btn" id="btn-selftest" type="button" data-i18n="st.button">Self-test against the Python engine</button>
+      <p class="note" data-i18n-html="st.note">The physics here is a port of the reference implementation, formula for formula.</p>
+    </div>
+    <div id="selftest" hidden>
+      <div id="selftest-output"></div>
+    </div>
+  </section>
+</div>
+
+<script src="./cases.js"></script>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
