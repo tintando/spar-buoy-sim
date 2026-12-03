@@ -155,6 +155,8 @@ code { font-size: 15px; }
 
 /* --- type roles ------------------------------------------------------------ */
 .meta { margin: 0; font: 400 15px/21px var(--sans); color: var(--text-muted); }
+.credit { margin-top: 32px; }
+.credit a { color: inherit; }
 .note { margin: 0; font: italic 400 15px/21px var(--sans); color: var(--text-muted); }
 /* No bold in running text: numbers in a note are set as numbers, and the one
    word that marks a change is rose. */
@@ -590,6 +592,7 @@ input.check:disabled { border-style: dashed; border-color: var(--off); backgroun
       <div id="selftest-output"></div>
     </div>
   </section>
+  <footer class="credit"><p class="meta"><a href="https://tintan.do/">Gabriel Alonso Bustamante · tintan.do</a></p></footer>
 </div>
 
 <script src="./cases.js"></script>
