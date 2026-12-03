@@ -42,7 +42,7 @@ jobs:
       # relative path; they are copied out by name so web/dist/ stays out.
       - run: |
           mkdir _site
-          cp -r web/index.html web/_headers web/cases.js web/reference_cases.json web/src web/fonts _site/
+          cp -r web/index.html web/404.html web/favicon.svg web/favicon.ico web/apple-touch-icon.png web/og.png web/_headers web/cases.js web/reference_cases.json web/src web/fonts _site/
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
