@@ -215,8 +215,10 @@ export function select(o) {
   }
   sel.value = o.value;
   sel.addEventListener("change", () => o.onChange(sel.value));
-  const caret = el("span", "select-caret", "▾");
-  caret.setAttribute("aria-hidden", "true");
+  const caret = svgEl("svg", { class: "select-caret", viewBox: "0 0 24 24", "aria-hidden": "true" });
+  const turn = svgEl("g");
+  turn.append(svgEl("path", { d: "M18.5 9 L12 15.5 L5.5 9" }));
+  caret.append(turn);
   box.append(sel, caret);
   row.append(lab, box);
   if (o.hint) row.append(el("p", "note ctrl-note", o.hint));

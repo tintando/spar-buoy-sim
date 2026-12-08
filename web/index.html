@@ -382,19 +382,26 @@ code { font-size: 15px; }
 .is-disabled .ruler-ticks line { stroke: var(--off); }
 .is-disabled .ruler-default { background: var(--off); }
 
-/* Select: a hairline box with a mono caret. */
+/* Select: a hairline box with a drawn chevron (design language) at the right. */
 .select { position: relative; display: block; margin-top: 4px; }
 .ctrl-select {
   -webkit-appearance: none; appearance: none; display: block; width: 100%; margin: 0;
-  padding: 6px 32px 6px 10px; border: 1px solid var(--line); border-radius: 3px;
+  padding: 6px 38px 6px 10px; border: 1px solid var(--line); border-radius: 3px;
   background: var(--sheet); color: var(--text); font: 400 17px/25px var(--sans); cursor: pointer;
   transition: background-color 120ms ease-out, border-color 120ms ease-out;
 }
 .ctrl-select:hover { background: var(--navy-tint-2); }
 .select-caret {
-  position: absolute; right: 11px; top: 50%; transform: translateY(-50%); pointer-events: none;
-  font: 400 17px/1 var(--mono); color: var(--text-muted);
+  position: absolute; right: 10px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
+  pointer-events: none; overflow: visible;
 }
+.select-caret path {
+  fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke;
+  stroke-linejoin: miter; stroke-linecap: butt;
+}
+.select-caret g { transform-box: view-box; transform-origin: 12px 12px; transition: transform 120ms ease-out; }
+/* Turns up while the list is open, where the browser can say so (customizable select). */
+.select:has(.ctrl-select:open) .select-caret g { transform: rotate(180deg); }
 /* Where the list itself can be drawn: a frame of hairline rows, the current one
    marked with a rose rule on its left. */
 @supports (appearance: base-select) {
